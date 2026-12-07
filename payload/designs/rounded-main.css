@@ -1,0 +1,2 @@
+/* TuneForge UI design: Rounder main view. Larger corner radius on the main content area. */
+.main-view-container { border-radius: 18px !important; overflow: hidden !important; }

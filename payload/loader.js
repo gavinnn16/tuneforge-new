@@ -1,0 +1,10 @@
+(function(){var T=window.TuneForge=window.TuneForge||{};T.errors=[];T.loaded=[];T.stages=[];var el;
+function cfg(){try{return JSON.parse(window.localStorage.getItem('tuneforge:config')||'{}')||{}}catch(e){return {}}}
+function paint(){try{if(cfg().badge===false){if(el)el.style.display='none';return}if(!el){el=document.createElement('div');el.setAttribute('data-tf-badge','1');el.style.cssText='position:fixed;top:64px;right:8px;z-index:2147483645;font:600 11px/1.3 sans-serif;color:#1ed760;background:rgba(0,0,0,.8);padding:4px 6px;border-radius:4px;max-width:420px;white-space:pre-wrap';el.addEventListener('click',function(){T.expanded=!T.expanded;paint()});document.documentElement.appendChild(el)}
+el.style.display='';el.textContent='TF: '+T.stages.join(' > ')+(T.errors.length?'  err:'+T.errors.length:'')+(T.expanded?'\n'+JSON.stringify(T.errors,null,1).slice(0,1200):'')}catch(e){}}
+T.mark=function(s){T.stages.push(s);paint()};T.mark('loader');
+function load(src){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){T.loaded.push(src);res()};s.onerror=function(){T.errors.push({src:src,error:'failed to load'});paint();res()};document.head.appendChild(s)})}
+window.addEventListener('error',function(e){if(e&&e.filename&&e.filename.indexOf('/tuneforge/')>=0){T.errors.push({src:e.filename,error:String(e.message)});paint()}});
+load('/tuneforge/spicetify-shim.js').then(function(){return load('/tuneforge/cssmap.js')}).then(function(){return load('/tuneforge/manifest.js')}).then(function(){return load('/tuneforge/branding-core.js')}).then(function(){return load('/tuneforge/tuneforge-config.js')}).then(function(){return load('/tuneforge/store.js')}).then(function(){return load('/tuneforge/apps.js')}).then(function(){
+var M=window.TuneForgeManifest||{extensions:[]},en=cfg().extensions||{},inst=cfg().installed||{},chain=Promise.resolve();
+(M.extensions||[]).forEach(function(x){if(x.optional&&!inst[x.id])return;if(en[x.id]===false||(x.defaultEnabled===false&&en[x.id]!==true))return;chain=chain.then(function(){return load('/tuneforge/'+x.file)})});return chain});})();

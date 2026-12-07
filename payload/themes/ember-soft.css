@@ -1,0 +1,3 @@
+/* TuneForge UI theme layout: Ember Soft. Pairs with the Ember colours. */
+.main-view-container { border-radius: 16px !important; overflow: hidden !important; }
+[data-testid="now-playing-widget-v2"] img { border-radius: 10px !important; }

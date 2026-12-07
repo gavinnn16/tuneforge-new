@@ -1,0 +1,2 @@
+/* TuneForge snippet: hides Spotify's back/forward arrows. */
+[data-testid="top-bar-back-button"], [data-testid="top-bar-forward-button"] { display: none !important; }

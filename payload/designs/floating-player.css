@@ -1,0 +1,2 @@
+/* TuneForge UI design: Floating player bar. Lifts the player bar off the window edge as a rounded card. */
+[data-testid="now-playing-bar"] { margin: 0 8px 8px !important; border-radius: 14px !important; box-shadow: 0 6px 24px rgba(0, 0, 0, .45) !important; overflow: hidden !important; }

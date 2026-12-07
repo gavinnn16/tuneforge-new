@@ -1,0 +1,2 @@
+/* TuneForge UI design: Soft covers. Rounder album art in the player bar's now-playing widget. */
+[data-testid="now-playing-widget-v2"] img { border-radius: 10px !important; }

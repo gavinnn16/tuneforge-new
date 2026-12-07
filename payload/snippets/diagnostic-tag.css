@@ -1,0 +1,3 @@
+/* TuneForge: small corner tag that proves the CSS layer is active. Turn off in TuneForge settings > Snippets. */
+html::after { content: "TF css ok"; position: fixed; top: 44px; right: 8px; z-index: 2147483645;
+  font: 600 11px/1 sans-serif; color: #1ed760; background: rgba(0,0,0,.8); padding: 4px 6px; border-radius: 4px; pointer-events: none; }
