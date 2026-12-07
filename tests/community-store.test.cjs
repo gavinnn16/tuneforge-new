@@ -59,7 +59,7 @@ store.loadInstalledExtensions(url => { loaded.push(url); return Promise.resolve(
   assert.match(source, /window\.confirm\(message\)/, 'extension installation must require explicit confirmation');
   assert.match(source, /credentials:\s*'omit'/, 'remote requests must omit credentials');
   assert.match(source, /CACHE_TTL\s*=\s*20\s*\*\s*60\s*\*\s*1000/, 'catalogue cache should be time limited');
-  assert.match(source, /@import\\b/i, 'CSS import rejection should be present');
+  assert.match(source, /@import\b/i, 'CSS import rejection should be present');
   assert.match(source, /communityStore\.installedView/, 'community installed view should be wired into settings');
   console.log('PASS: community store registers, exposes Installed view, and only loads enabled commit-pinned .js extensions');
   console.log('PASS: install confirmation, credential-free requests, bounded cache and CSS import guard are present');
