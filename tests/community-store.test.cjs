@@ -56,7 +56,7 @@ localStorage.setItem('tuneforge:community:v1', JSON.stringify({
 const loaded = [];
 store.loadInstalledExtensions(url => { loaded.push(url); return Promise.resolve(); }).then(() => {
   assert.deepEqual(loaded, [safeUrl], 'only enabled, commit-pinned JavaScript files should load');
-  assert.match(source, /window\.confirm\(message\)/, 'extension installation must require explicit confirmation');
+  assert.match(source, /W\.confirm\(message\)/, 'extension installation must require explicit confirmation');
   assert.match(source, /credentials:\s*'omit'/, 'remote requests must omit credentials');
   assert.match(source, /CACHE_TTL\s*=\s*20\s*\*\s*60\s*\*\s*1000/, 'catalogue cache should be time limited');
   assert.match(source, /@import\b/i, 'CSS import rejection should be present');
