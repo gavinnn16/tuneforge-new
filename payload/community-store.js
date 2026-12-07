@@ -81,6 +81,7 @@
     if (!m || typeof m !== 'object' || typeof m.name !== 'string' || typeof m.description !== 'string') return null;
     var entry = type === 'Extensions' ? m.main : type === 'Themes' ? m.usercss : null;
     if ((type === 'Extensions' || type === 'Themes') && !validPath(entry)) return null;
+    if (type === 'Extensions' && !/\.js$/i.test(entry)) return null;
     if (type === 'Themes' && !validPath(m.schemes)) return null;
     var readme = validPath(m.readme) ? m.readme : 'README.md';
     var preview = validPath(m.preview) ? rawUrl(repo.owner, repo.name, m.branch || repo.branch, m.preview) : '';
@@ -329,7 +330,8 @@
     head.appendChild(info); wrap.appendChild(head);
     var controls = h('div', 'display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;margin-top:5px');
     controls.appendChild(link('GitHub', it.repoUrl));
-    var isInstalled = !!readStore()[it.type === 'Extensions' ? 'extensions' : it.type === 'Themes' ? 'themes' : it.type === 'Snippets' ? 'snippets' : 'apps'][it.id];
+    var bucket = it.type === 'Extensions' ? 'extensions' : it.type === 'Themes' ? 'themes' : it.type === 'Snippets' ? 'snippets' : null;
+    var isInstalled = !!(bucket && readStore()[bucket][it.id]);
     if (it.type === 'Extensions' && !isInstalled) controls.appendChild(btn('Install', function () { installExtension(it); }, true));
     else if (it.type === 'Themes' && !isInstalled) controls.appendChild(btn('Install CSS theme', function () { installTheme(it); }, true));
     else if (it.type === 'Snippets' && !isInstalled) controls.appendChild(btn('Install CSS', function () { installSnippet(it); }, true));
@@ -391,6 +393,7 @@
     view: function (ctx) { host = h('div'); render(host); return host; },
     apply: applyCommunityCss,
     readStore: readStore,
+    installedView: function () { var box = h('div'); installedView(box); return box; },
     loadInstalledExtensions: function (loadFn) {
       var saved = readStore(), list = Object.keys(saved.extensions).map(function (id) { return saved.extensions[id]; })
         .filter(function (it) {
