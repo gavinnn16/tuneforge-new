@@ -347,7 +347,7 @@
   function render(box) {
     var cats = h('div', 'display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px');
     ['Extensions', 'Themes', 'Snippets', 'Apps', 'Installed'].forEach(function (cat) {
-      cats.appendChild(btn(cat, function () { state.tab = cat; state.q = ''; state.open = ''; if (cat !== 'Installed') loadCategory(cat, false); else repaint(); }, cat === state.tab));
+      cats.appendChild(btn(cat, function () { if (state.loading) return; state.tab = cat; state.q = ''; state.open = ''; if (cat !== 'Installed') loadCategory(cat, false); else repaint(); }, cat === state.tab));
     });
     box.appendChild(cats);
     if (state.tab === 'Installed') { installedView(box); box.appendChild(h('div', 'font:11px sans-serif;color:#aaa;margin-top:8px', 'Community Extensions require a Spotify reload after enable, disable, or removal.')); return; }
