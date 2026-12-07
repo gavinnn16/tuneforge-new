@@ -89,7 +89,8 @@
   function content() {
     var box = h('div');
     if (tab === 'Store' && T.store) { box.appendChild(T.store.view(T.config.ui)); }
-    else if (tab === 'Installed' && T.store && T.store.installedView) { box.appendChild(T.store.installedView(T.config.ui)); }
+    else if (tab === 'Community' && T.communityStore) { box.appendChild(T.communityStore.view(T.config.ui)); }
+    else if (tab === 'Installed' && T.store && T.store.installedView) { box.appendChild(T.store.installedView(T.config.ui)); if (T.communityStore) { box.appendChild(h('div', 'font:700 12px sans-serif;margin-top:14px;padding-top:10px;border-top:1px solid #333', 'Community items')); box.appendChild(T.communityStore.installedView()); } }
     else if (tab === 'Extensions') {
       (M.extensions || []).filter(isInstalled).forEach(function (x) { box.appendChild(row(x.name, x.description, check(extOn(x), function (v) { cfg.extensions[x.id] = v; commit(); note = 'Extension changes apply after reloading Spotify.'; render(); }))); });
       box.appendChild(row('TuneForge footer', 'Show or hide the small TuneForge label at the bottom.', check(cfg.branding !== false, function (v) { cfg.branding = v; commit(); render(); })));
@@ -122,7 +123,7 @@
     var panel = h('div', 'width:540px;max-width:92vw;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;background:#181818;color:#fff;border-radius:12px;padding:16px;font-family:sans-serif;box-shadow:0 8px 40px rgba(0,0,0,.6)');
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     var head = h('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex:none'); head.appendChild(h('div', 'font:700 16px sans-serif', 'TuneForge settings')); head.appendChild(button('Close', close)); panel.appendChild(head);
-    var tabs = h('div', 'margin-bottom:8px;flex:none'); (T.store ? ['Store', 'Installed'] : []).concat(['Extensions', 'Snippets', 'Colors', 'Profiles']).forEach(function (n) { var b = button(n, function () { tab = n; note = ''; render(); }, n === tab); tabs.appendChild(b); }); panel.appendChild(tabs);
+    var tabs = h('div', 'margin-bottom:8px;flex:none'); (T.store ? ['Store', 'Community', 'Installed'] : []).concat(['Extensions', 'Snippets', 'Colors', 'Profiles']).forEach(function (n) { var b = button(n, function () { tab = n; note = ''; render(); }, n === tab); tabs.appendChild(b); }); panel.appendChild(tabs);
     var body = h('div', 'min-height:0;flex:1;overflow:auto;padding-right:3px');
     body.appendChild(content()); if (note) body.appendChild(h('div', 'margin-top:10px;font:600 12px sans-serif;color:#1ed760', note));
     panel.appendChild(body);

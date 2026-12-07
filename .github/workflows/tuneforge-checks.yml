@@ -1,0 +1,47 @@
+name: TuneForge checks and build ZIP
+
+on:
+  push:
+    branches:
+      - feature/community-marketplace
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: find payload -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Run tests
+        run: |
+          node tests/noads.test.cjs
+          node tests/community-store.test.cjs
+      - name: Build Windows package ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p staging
+          unzip -q "TuneForge-Windows-StarryNight-STORE-APPS-AUDIO-AD-CONTROL.zip" -d staging
+          test -d staging/TuneForge-Windows
+          mkdir -p staging/TuneForge-Windows/payload
+          cp payload/community-store.js staging/TuneForge-Windows/payload/community-store.js
+          cp payload/loader.js staging/TuneForge-Windows/payload/loader.js
+          cp payload/tuneforge-config.js staging/TuneForge-Windows/payload/tuneforge-config.js
+          cp payload/manifest.js staging/TuneForge-Windows/payload/manifest.js
+          cp README.txt staging/TuneForge-Windows/README.txt
+          (cd staging && zip -qr "$GITHUB_WORKSPACE/TuneForge-Windows-StarryNight-COMMUNITY-MARKETPLACE.zip" TuneForge-Windows)
+          unzip -t "TuneForge-Windows-StarryNight-COMMUNITY-MARKETPLACE.zip" | tail -n 2
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: TuneForge-Windows-StarryNight-COMMUNITY-MARKETPLACE
+          path: TuneForge-Windows-StarryNight-COMMUNITY-MARKETPLACE.zip
+          if-no-files-found: error
+          retention-days: 30
