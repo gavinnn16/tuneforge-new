@@ -46,9 +46,18 @@ function Read-ZipEntry($zip, [string]$name) {
   return ,$ms.ToArray()
 }
 function Test-Patched([string]$path) {
+  if (-not (Test-Path -LiteralPath $path)) { return $false }
   $z = [IO.Compression.ZipFile]::OpenRead($path)
   try { $b = Read-ZipEntry $z 'index.html'; if ($null -eq $b) { return $false }; return $Utf8.GetString($b).Contains('tuneforge:begin') }
   finally { $z.Dispose() }
+}
+function Get-PatchInfo([string]$path) {
+  $z = [IO.Compression.ZipFile]::OpenRead($path)
+  try {
+    $b = Read-ZipEntry $z 'tuneforge/build-info.json'
+    if ($null -eq $b) { return $null }
+    return ($Utf8.GetString($b) | ConvertFrom-Json)
+  } finally { $z.Dispose() }
 }
 
 # --- read-only extraction of the embedded xpui modules from the V8 snapshot (same checks as the Node version) ---
@@ -89,7 +98,7 @@ function Add-Entry($zip, [string]$name, [byte[]]$bytes) {
   $e = $zip.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
   $s = $e.Open(); try { if ($bytes.Length -gt 0) { $s.Write($bytes, 0, $bytes.Length) } } finally { $s.Dispose() }
 }
-function Build-Patched([string]$pristine, [string]$outPath, [string]$modulesJs) {
+function Build-Patched([string]$pristine, [string]$outPath, [string]$modulesJs, [string]$spotifyVersion, [string]$pristineHash) {
   if (Test-Path -LiteralPath $outPath) { Remove-Item -LiteralPath $outPath -Force }
   $src = [IO.Compression.ZipFile]::OpenRead($pristine)
   $fs = [IO.File]::Open($outPath, [IO.FileMode]::CreateNew)
@@ -116,6 +125,8 @@ function Build-Patched([string]$pristine, [string]$outPath, [string]$modulesJs) 
       Add-Entry $dst ('tuneforge/' + $rel) ([IO.File]::ReadAllBytes($f.FullName))
     }
     Add-Entry $dst 'xpui-modules.js' $Utf8.GetBytes($modulesJs)
+    $info = [ordered]@{ format = 1; spotifyVersion = $spotifyVersion; pristineSha256 = $pristineHash; modulesSha256 = (Sha256Bytes $Utf8.GetBytes($modulesJs)) }
+    Add-Entry $dst 'tuneforge/build-info.json' $Utf8.GetBytes(($info | ConvertTo-Json -Compress))
   } finally { $dst.Dispose(); $fs.Dispose(); $src.Dispose() }
 }
 
@@ -151,7 +162,7 @@ function Invoke-Patch([bool]$apply) {
   Say ("Extracted and patched xpui modules: {0} characters" -f $modules.Length)
   $tmp = Join-Path $env:TEMP 'tuneforge-check'; New-Item -ItemType Directory -Force -Path $tmp | Out-Null
   $built = Join-Path $tmp 'xpui.spa'
-  Build-Patched $pristine $built $modules
+  Build-Patched $pristine $built $modules $ver $pHash
 
   $z = [IO.Compression.ZipFile]::OpenRead($built)
   try {
@@ -190,8 +201,24 @@ try {
     'Apply'   { Invoke-Patch $true }
     'Restore' { Invoke-Restore }
     'Launch'  {
-      try { if (-not (Get-Process -Name Spotify -ErrorAction SilentlyContinue) -and -not (Test-Patched $Target)) { Say 'Spotify was updated or unpatched: re-applying TuneForge...'; Invoke-Patch $true } }
-      catch { Say ("TuneForge could not patch ({0}). Starting Spotify unpatched." -f $_.Exception.Message) }
+      try {
+        if (-not (Get-Process -Name Spotify -ErrorAction SilentlyContinue)) {
+          $currentVersion = Get-Version
+          if (-not (Test-Patched $Target)) {
+            Say 'Spotify was updated or unpatched: applying TuneForge...'
+            Invoke-Patch $true
+          } else {
+            $patchInfo = Get-PatchInfo $Target
+            if ($null -eq $patchInfo -or [string]$patchInfo.spotifyVersion -ne $currentVersion) {
+              Say ("TuneForge patch is missing version info or is for another Spotify version. Rebuilding for {0}..." -f $currentVersion)
+              Invoke-Patch $true
+            } else {
+              Say ("TuneForge is already current for Spotify {0}." -f $currentVersion)
+            }
+          }
+        }
+      }
+      catch { Say ("TuneForge could not update the patch ({0}). Starting Spotify; the installed patch may be outdated." -f $_.Exception.Message) }
       Start-Process -FilePath $Exe
     }
   }
