@@ -218,7 +218,22 @@ try {
           }
         }
       }
-      catch { Say ("TuneForge could not update the patch ({0}). Starting Spotify; the installed patch may be outdated." -f $_.Exception.Message) }
+      catch {
+        Say ("TuneForge could not update the patch ({0})." -f $_.Exception.Message)
+        # If a stale patch is installed, restore only a backup belonging to this exact Spotify version.
+        try {
+          if (-not (Get-Process -Name Spotify -ErrorAction SilentlyContinue)) {
+            $fallbackVersion = Get-Version
+            $fallbackOriginal = Join-Path (Join-Path $TFHome ("originals\\" + $fallbackVersion)) 'xpui.spa'
+            if ((Test-Patched $Target) -and (Test-Path -LiteralPath $fallbackOriginal)) {
+              Copy-Item -LiteralPath $fallbackOriginal -Destination $Target -Force
+              Say ("Restored the unmodified Spotify {0} archive." -f $fallbackVersion)
+            } elseif (Test-Patched $Target) {
+              Say 'No matching original backup exists; leaving the existing archive untouched.'
+            }
+          }
+        } catch { Say ("Automatic restore was not possible: {0}" -f $_.Exception.Message) }
+      }
       Start-Process -FilePath $Exe
     }
   }
